@@ -278,28 +278,29 @@ Create a business object variable with sample data:
 
 **Sample Data**:
 ```javascript
-[
+var autoObject = [
   {
-    "icon": "icon-analytics",
+    "icon": "📊",
     "title": "Analytics",
     "description": "Powerful analytics and reporting tools for data-driven insights"
   },
   {
-    "icon": "icon-automation",
+    "icon": "🤖",
     "title": "Automation",
     "description": "Streamline processes with intelligent automation capabilities"
   },
   {
-    "icon": "icon-integration",
+    "icon": "⚙️",
     "title": "Integration",
     "description": "Seamless integration with enterprise systems and APIs"
   },
   {
-    "icon": "icon-security",
+    "icon": "🔐",
     "title": "Security",
     "description": "Enterprise-grade security with role-based access control"
   }
-]
+];
+autoObject
 ```
 
 ### Step 5.3: Bind Data to Widget
