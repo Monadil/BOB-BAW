@@ -7,9 +7,12 @@ In this hands-on lab, you'll create a Carousel widget with flip card animations 
 **Duration**: 60 minutes  
 **Difficulty**: Intermediate to Advanced
 
+> Please ensure you have completed the [pre-requisites](pre-requisites.md) before starting this lab.
+
 ---
 
-## Part 1: Lab Setup (10 minutes)
+
+## Part 1: Lab Setup (5 minutes)
 
 ### Step 1.1: Verify Bob Configuration
 

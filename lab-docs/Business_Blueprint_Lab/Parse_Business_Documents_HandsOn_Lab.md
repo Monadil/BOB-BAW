@@ -2,23 +2,41 @@
 
 ## Lab Overview
 
-In this hands-on lab, you'll transform a business blueprint document into a complete IBM Business Automation Workflow (BAW) solution using Bob's specialized modes and config-driven BPMN generation. This lab demonstrates the complete workflow from document analysis to deployed process.
+In this hands-on lab, you'll transform a business blueprint document into IBM Business Automation Workflow (BAW) artefacts using Bob's specialised modes and config-driven BPMN generation. This lab demonstrates the complete workflow from document analysis to BPMN generation, focusing on the Payment Accuracy Review (PAR) process from Services Australia.
 
 **Duration**: 90 minutes  
 **Difficulty**: Intermediate to Advanced
 
+**What You'll Learn**:
+- Parse business documents to extract process definitions and business objects
+- Generate BPMN configuration files from business requirements
+- Create BPMN XML files ready for BAW import
+- Understand relationships between business objects and process activities
+- Manually import BPMN processes into BAW Process Designer
+
+**Source Document**: The Payment Accuracy Review process documentation was acquired from [Services Australia](https://www.servicesaustralia.gov.au/sites/default/files/2025-12/lex-82942-documents.pdf) and demonstrates a real-world government service process.
+
+> Please ensure you have completed the [pre-requisites](pre-requisites.md) before starting this lab.
+
+
 ---
 
+
 ## Part 1: Lab Setup (10 minutes)
+
+> Please ensure you have completed the [pre-requisites](pre-requisites.md) before starting this lab.
+
 
 ### Step 1.1: Verify Bob Configuration
 
 Ensure Bob is configured with the required modes:
 
-1. Open VS Code with Bob extension
+>> Add mode explorer, bob walkthrough
+- bob best practices 
+
+1. Open IBM Bob
 2. Check that Bob has access to these modes:
    - 📘 **BAW Blueprint Parser Mode** (`baw-blueprint-parser`)
-   - 📦 **BAW Package Manager Mode** (`baw-package-manager`)
 
 3. Verify your workspace is the BAW repository:
    ```
@@ -45,23 +63,23 @@ cd ..
 
 ### Step 1.3: Review Repository Structure
 
-Familiarize yourself with the key directories:
+Familiarise yourself with the key directories:
 
 ```
 BOB-BAW/
 ├── business-blueprints/          # Source business documents
-│   └── CarerPayment_CaseManagement.md  # Our lab document
+│   └── Payment Accuracy Review.pdf  # Our lab document
 ├── business-objects/             # Generated business objects
 │   ├── generated/               # Business object JSON files
-│   ├── catalogs/                # Business object catalogs
-│   └── discovery/               # Discovery reports
-├── BPMN_tools/                  # BPMN generation tools
+│   ├── catalog/                 # Business object catalogues
+│   └── reports/                 # Discovery reports
+├── business-processes/          # Generated BPMN processes
 │   ├── configs/                 # BPMN config JSON files
-│   ├── output/                  # Generated BPMN XML files
-│   ├── diagrams/                # Mermaid diagrams
+│   ├── ServicesAustralia/       # Generated BPMN XML files
+│   └── catalog/                 # Process catalogues
+├── BPMN_tools/                  # BPMN generation tools
 │   ├── generate_bpmn.py         # Main generation script
 │   └── CONFIG_SCHEMA_DESIGN.md  # Config schema reference
-├── output/                      # TWX toolkit packages
 └── lab-docs/                    # Lab documentation
     └── Business_Blueprint_Lab/  # This lab
 ```
@@ -72,22 +90,29 @@ Open and review the source document:
 
 ```bash
 # Open the business blueprint document
-code business-blueprints/CarerPayment_CaseManagement.md
+code lab-docs/Business_Blueprint_Lab/Payment\ Accuracy\ Review.pdf
 ```
 
 **Key sections to note**:
-- **Process Overview**: Carer Payment application review process
-- **Key Actors**: 5 roles (Customer, Service Officer, Social Worker, Medical Team, Delegate)
-- **Process Steps**: 10 detailed steps from application to closure
-- **Business Rules**: Eligibility criteria, timeframes, thresholds
-- **Decision Points**: Eligibility gateway, evidence sufficiency, approval decision
-- **Parallel Flows**: Medical evidence + financial assessment (concurrent)
+- **Process Overview**: Payment Accuracy Review (PAR) lifecycle management
+- **Key Actors**: 5 roles (PAR Team Leader, Payment Accuracy Reviews Officer, Social Worker, Customer, System)
+- **Process Phases**: 6 major phases from review initiation to finalisation
+- **Business Rules**: Compliance requirements, timeframes, vulnerability checks
+- **Decision Points**: Interview type, customer attendance, document completeness, suspension decisions
+- **Parallel Flows**: Customer and third-party verification (concurrent)
 
 **Understanding the Scenario**:
-- **Domain**: Government services - social welfare
-- **Process Type**: Case management with 49-day SLA
-- **Complexity**: Multiple actors, parallel execution, conditional paths
-- **Expected Outputs**: 5 business objects + 1 BPMN process
+- **Domain**: Government services - payment accuracy and compliance
+- **Process Type**: Case management with 4-8 week duration
+- **Complexity**: Multiple actors, parallel execution, conditional paths, suspension/restoration logic
+- **Expected Outputs**: 7 business objects + 1 BPMN process
+
+**Reference the Completed Parsing**: Review [`PaymentAccuracyReviewProcess.md`](../../busines-processes/PaymentAccuracyReviewProcess.md) to see how key details were extracted from the source document, including:
+- Process structure and phases
+- Actor roles and responsibilities
+- Decision gateways and conditions
+- Business object usage patterns
+- Integration points and business rules
 
 ---
 
@@ -100,152 +125,153 @@ code business-blueprints/CarerPayment_CaseManagement.md
 Switch to BAW Blueprint Parser mode
 ```
 
-Bob will activate the specialized mode for document parsing and business modeling.
+Bob will confirm the mode switch and explain the capabilities of this mode.
 
 ### Step 2.2: Request Document Parsing
 
 **Prompt to Bob**:
 ```
-Parse the business blueprint document at business-blueprints/CarerPayment_CaseManagement.md
+Parse the Payment Accuracy Review document in lab-docs/Business_Blueprint_Lab/Payment Accuracy Review.pdf 
+and generate business objects and BPMN process configuration for the ServicesAustralia context.
+
+Parse the business blueprint payment accuracy review
 
 Please:
-1. Extract all business entities and generate business object JSON files
-2. Generate a BPMN configuration file for the Carer Payment Review Process
-3. Create a Mermaid diagram for process visualization
+1. Extract all business objects and entities and generate business object JSON files, these should be sufficient to alow this to be implemented in BAW.
+2. Generate a BPMN configuration file for the Payment Accuracy Review process
+3. Create a Mermaid diagram for process visualisation
 4. Generate a discovery report documenting entities and assumptions
 5. Create a catalog file for Services Australia context
-6. Register business objects with deterministic class IDs
 
 The process should include:
-- All 10 process steps described in the document
-- 5 swim lanes for the different actors
-- Parallel gateway for concurrent medical evidence and financial assessment
+- All process steps described in the document
+- Swim lanes for each of the different actors
 - Exclusive gateways for decision points (eligibility, evidence sufficiency, approval)
-- Timer events for the 21-day evidence deadline and 14-day reminder
-- Milestones for process phases (Intake, Assessment, Decision, Notification)
+- Milestones for process phases
 - Proper element IDs following the config schema design
 ```
 
+**What Bob Will Do**:
+1. Read the PDF document
+2. Extract business entities and their attributes
+3. Identify process workflows and decision points
+4. Generate business object JSON files
+5. Create BPMN configuration file
+6. Generate BPMN XML files (both IBM BAW and standard BPMN 2.0 versions)
+7. Create catalogues and discovery reports
+
+**Expected Processing Time**: 3-5 minutes
+
 ### Step 2.3: Review Generated Business Objects
 
-Bob will generate business object files. Review them:
+Navigate to the generated business objects:
 
 ```bash
-# List generated business objects
-ls -la business-objects/generated/
-
-# Expected files:
-# - CarerPaymentApplication.json
-# - CareReceiver.json
-# - MedicalEvidence.json
-# - FinancialAssessment.json
-# - DecisionOutcome.json
+# List generated business objects (if any were created)
+ls -la business-objects/generated/ServicesAustralia/
 ```
 
-**Open and review each business object**:
+**Note**: In this lab, business objects may be referenced in the process but not generated as separate JSON files. The process documentation in [`PaymentAccuracyReviewProcess.md`](../../busines-processes/PaymentAccuracyReviewProcess.md) identifies the following business objects used in the process:
 
-```bash
-# Review the main application object
-code business-objects/generated/CarerPaymentApplication.json
-```
+| Business Object | Purpose | Key Activities |
+|----------------|---------|----------------|
+| `PARReview` | Main process object tracking the entire review lifecycle | All activities - central data object |
+| `Customer` | Customer information and eligibility details | Prepare for Interview, Conduct Interview, Reassess Entitlement |
+| `Interview` | Interview scheduling and outcome details | Schedule Interview, Conduct Interview |
+| `VerificationRequest` | Document and information verification requests | Request Verification, Verify Information |
+| `Document` | Supporting documents and evidence | Verify and Validate Information |
+| `PaymentSuspension` | Payment suspension and restoration details | Suspend Payment, Restore Payment |
+| `ReviewOutcome` | Final review results and decisions | Finalise Review |
 
-**What to look for**:
-- ✅ Proper JSON structure with `name`, `namespace`, `fields`
-- ✅ Field definitions with `name`, `type`, `isArray`, `isRequired`
-- ✅ Relationships to other business objects (e.g., `careReceiver`, `medicalEvidence`)
-- ✅ Enumerations for controlled vocabularies (e.g., `applicationStatus`, `decisionType`)
-- ✅ Metadata including `description` and `classId`
+**Understanding Business Object Relationships**:
 
-**Example structure**:
-```json
-{
-  "name": "CarerPaymentApplication",
-  "namespace": "com.servicesaustralia.carerpayment",
-  "classId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-  "description": "Main application entity for Carer Payment eligibility review",
-  "fields": [
-    {
-      "name": "caseReferenceNumber",
-      "type": "String",
-      "isRequired": true,
-      "description": "Unique case reference (format: CP-YYYY-NNNNNN)"
-    },
-    {
-      "name": "applicationDate",
-      "type": "Date",
-      "isRequired": true,
-      "description": "Date application was submitted"
-    },
-    {
-      "name": "careReceiver",
-      "type": "CareReceiver",
-      "isRequired": true,
-      "description": "Person receiving care"
-    }
-    // ... more fields
-  ]
-}
-```
+The business objects form a hierarchical data model that supports the process workflow:
+
+1. **PARReview** (Root Object)
+   - Contains: Customer reference, Interview details, VerificationRequest list, ReviewOutcome
+   - Purpose: Central object that tracks the entire review from start to finish
+   - Used by: All process activities as the main data container
+
+2. **Customer** (Referenced Object)
+   - Contains: Personal details, payment information, vulnerability indicators
+   - Purpose: Stores customer-specific information needed for review
+   - Used by: Interview preparation, conduct, and entitlement reassessment activities
+
+3. **Interview** (Child Object)
+   - Contains: Interview type, date/time, attendance status, notes
+   - Purpose: Captures interview scheduling and outcomes
+   - Used by: Interview scheduling and conduct activities
+
+4. **VerificationRequest** (Collection)
+   - Contains: Request type, target (customer/third party), status, documents
+   - Purpose: Tracks verification requests and responses
+   - Used by: Verification request and validation activities
+
+5. **Document** (Referenced Object)
+   - Contains: Document type, source, verification status
+   - Purpose: Represents evidence and supporting documentation
+   - Used by: Verification and validation activities
+
+6. **PaymentSuspension** (Child Object)
+   - Contains: Suspension date, reason, restoration date, status
+   - Purpose: Tracks payment suspension and restoration events
+   - Used by: Suspension and restoration activities
+
+7. **ReviewOutcome** (Output Object)
+   - Contains: Decision, changes identified, debt amount, completion date
+   - Purpose: Captures final review results
+   - Used by: Finalisation and quality check activities
+
+**Data Flow Through Process**:
+- **Initiation**: PARReview created with Customer reference
+- **Interview Phase**: Interview object added to PARReview
+- **Verification Phase**: VerificationRequest objects created, Document objects collected
+- **Suspension Phase**: PaymentSuspension object created if needed
+- **Finalisation**: ReviewOutcome object created with final decision
 
 ### Step 2.4: Review Discovery Report
 
-Open the discovery report:
+If a discovery report was generated, review it:
 
 ```bash
-code business-objects/discovery/CarerPayment_discovery_report.md
+# View discovery report (if generated)
+code business-objects/reports/ServicesAustralia.discovery-report.md
 ```
 
-**What to look for**:
-- ✅ Summary of extracted entities
-- ✅ Relationships between entities
-- ✅ Identified enumerations
-- ✅ Assumptions made during extraction
-- ✅ Traceability to source document sections
-- ✅ Recommendations for implementation
+The discovery report documents:
+- Entities identified in the source document
+- Assumptions made during parsing
+- Ambiguities or incomplete information
+- Mapping decisions
 
-### Step 2.5: Review Business Object Catalog
+### Step 2.5: Review Business Object Catalogue
 
-Open the catalog file:
+Check the generated catalogue:
 
 ```bash
-code business-objects/catalogs/services-australia-catalog.json
+# View context catalogue (if generated)
+code business-objects/catalog/ServicesAustralia.catalog.json
+
+# View master catalogue
+code business-objects/catalog/master.catalog.json
 ```
 
-**What to look for**:
-- ✅ Catalog metadata (name, description, context)
-- ✅ List of business objects in this catalog
-- ✅ Relationships between objects
-- ✅ Version information
-
-**Example structure**:
-```json
-{
-  "catalogName": "Services Australia - Carer Payment",
-  "catalogId": "services-australia-carer-payment",
-  "description": "Business objects for Carer Payment application processing",
-  "businessContext": "Social Services - Carer Support Programs",
-  "version": "1.0",
-  "businessObjects": [
-    {
-      "name": "CarerPaymentApplication",
-      "classId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-      "description": "Main application entity"
-    }
-    // ... more objects
-  ]
-}
-```
+The catalogue provides:
+- List of all business objects in the context
+- Metadata about each object
+- Relationships between objects
+- Version information
 
 ### Step 2.6: Verify Class ID Registration
 
-Check that business objects have been registered with deterministic class IDs:
+Business objects are registered with unique class IDs for version control:
 
 ```bash
-# Check if class IDs are present in business object files
-grep -r "classId" business-objects/generated/
+# Check registered business objects
+cat toolkit_packager/baw_custom_types.json | grep -A 5 "ServicesAustralia"
 ```
 
-**Expected output**: Each business object should have a unique `classId` field.
+**Note**: Class IDs are deterministic - the same object name and context always generate the same GUID.
 
 ---
 
@@ -253,129 +279,203 @@ grep -r "classId" business-objects/generated/
 
 ### Step 3.1: Review Generated BPMN Config
 
-Bob should have generated a BPMN configuration file. Open it:
+Open the generated BPMN configuration file:
 
 ```bash
-code BPMN_tools/configs/carer_payment_review_process.json
+code business-processes/configs/ServicesAustralia/PaymentAccuracyReviewProcess.bpmn-config.json
 ```
 
-**What to look for**:
+This JSON file contains the complete process definition in a structured format that will be used to generate BPMN XML.
 
 #### Process Section
+
 ```json
 {
   "process": {
-    "id": "proc-carer-payment-review",
-    "name": "Carer Payment Eligibility Review Process",
-    "description": "Complete workflow for reviewing Carer Payment applications",
-    "version": "1.0"
+    "id": "proc-servicesaustralia-001",
+    "name": "Payment Accuracy Review Process",
+    "description": "Complete PAR lifecycle from selection to finalisation",
+    "version": "1.0.0"
   }
 }
 ```
 
+**Key Points**:
+- Unique process ID following naming convention
+- Human-readable name
+- Clear description of process scope
+
 #### Roles Section (5 actors)
+
 ```json
 {
   "roles": [
-    {"id": "role-customer", "name": "Customer"},
-    {"id": "role-service-officer", "name": "Service Officer"},
-    {"id": "role-social-worker", "name": "Social Worker"},
-    {"id": "role-medical-team", "name": "Medical Assessment Team"},
-    {"id": "role-delegate", "name": "Delegate"}
+    {
+      "id": "role-par-team-leader",
+      "name": "PAR Team Leader",
+      "type": "human",
+      "description": "Distributes and assigns PAR reviews"
+    },
+    {
+      "id": "role-paro",
+      "name": "Payment Accuracy Reviews Officer",
+      "type": "human",
+      "description": "Conducts interviews and manages review process"
+    },
+    // ... additional roles
   ]
 }
 ```
 
-#### Milestones Section (4 phases)
+**Key Points**:
+- Each role has unique ID
+- Role types: human or system
+- Clear responsibility descriptions
+
+#### Milestones Section (6 phases)
+
 ```json
 {
   "milestones": [
-    {"id": "ms-intake", "name": "Application Intake"},
-    {"id": "ms-assessment", "name": "Assessment"},
-    {"id": "ms-decision", "name": "Decision"},
-    {"id": "ms-notification", "name": "Notification"}
+    {
+      "id": "ms-review-initiated",
+      "name": "Review Initiated",
+      "description": "PAR selection loaded and assigned"
+    },
+    {
+      "id": "ms-interview-complete",
+      "name": "Interview Complete",
+      "description": "Customer interview conducted"
+    },
+    // ... additional milestones
   ]
 }
 ```
 
+**Key Points**:
+- Milestones mark major process phases
+- Used for progress tracking in BAW
+- Aligned with business process stages
+
 #### Elements Section (tasks, gateways, events)
-Look for:
-- ✅ Start event (`elem-start-001`)
-- ✅ User tasks for manual activities (e.g., `elem-task-review-application`)
-- ✅ Service tasks for automated activities (e.g., `elem-task-validate-identity`)
-- ✅ Exclusive gateways for decisions (e.g., `elem-gateway-eligibility`)
-- ✅ Parallel gateways for concurrent execution (e.g., `elem-gateway-fork-assessment`)
-- ✅ Timer events for deadlines (e.g., `elem-timer-evidence-deadline`)
-- ✅ End events (`elem-end-approved`, `elem-end-rejected`)
+
+The elements section contains all BPMN elements:
+- **Start Event**: Process initiation point
+- **User Tasks**: Human-performed activities (e.g., "Conduct Interview")
+- **Service Tasks**: System-automated activities (e.g., "Send Review Initiation Letter")
+- **Exclusive Gateways**: Decision points (e.g., "Interview Type Decision")
+- **Parallel Gateways**: Concurrent execution (e.g., parallel verification)
+- **End Events**: Process completion points
+
+Each element has:
+- Unique ID (e.g., `elem-task-1`, `elem-gateway-1`)
+- Type (userTask, serviceTask, exclusiveGateway, etc.)
+- Name (human-readable label)
+- Assignee (role responsible)
+- Incoming/outgoing flows
 
 #### Flows Section (sequence flows)
-Look for:
-- ✅ Connections between elements (`source_id` → `target_id`)
-- ✅ Conditional flows from gateways with `condition` expressions
-- ✅ Named flows for clarity (e.g., "Approved", "Rejected")
+
+```json
+{
+  "flows": [
+    {
+      "id": "flow-1",
+      "sourceRef": "elem-start-1",
+      "targetRef": "elem-task-1"
+    },
+    {
+      "id": "flow-5",
+      "name": "Face-to-Face",
+      "sourceRef": "elem-gateway-1",
+      "targetRef": "elem-task-3",
+      "conditionExpression": "${interviewType == 'FACE_TO_FACE'}"
+    }
+  ]
+}
+```
+
+**Key Points**:
+- Flows connect elements
+- Conditional flows have expressions
+- Flow IDs are sequential
 
 #### Lanes Section (swim lanes)
-Look for:
-- ✅ 5 lanes corresponding to the 5 roles
-- ✅ Elements assigned to appropriate lanes via `flowNodeRefs`
+
+```json
+{
+  "lanes": [
+    {
+      "id": "lane-role-par-team-leader",
+      "name": "PAR Team Leader",
+      "flowNodeRefs": ["elem-task-1", "elem-task-2"]
+    }
+  ]
+}
+```
+
+**Key Points**:
+- Lanes group activities by role
+- Visual organisation in BPMN diagram
+- Each lane references specific elements
 
 ### Step 3.2: Validate Config Structure
 
-Check that the config follows the schema:
+The config follows the schema defined in [`BPMN_tools/CONFIG_SCHEMA_DESIGN.md`](../../BPMN_tools/CONFIG_SCHEMA_DESIGN.md).
 
-**Validation checklist**:
+**Validation Checklist**:
 - ✅ All required sections present (process, roles, elements, flows)
-- ✅ All element IDs are unique
-- ✅ All `source_id` and `target_id` references exist in elements
-- ✅ All `role_id` references exist in roles
-- ✅ All `milestone_id` references exist in milestones
-- ✅ At least one start event and one end event
-- ✅ All elements are connected (no orphaned nodes)
-- ✅ Gateways have multiple outgoing flows
+- ✅ All IDs follow naming conventions
+- ✅ No duplicate IDs
+- ✅ All flow references point to existing elements
+- ✅ All task assignees reference existing roles
+- ✅ Gateway outgoing flows have conditions
 
 ### Step 3.3: Review Mermaid Diagram
 
-Open the Mermaid diagram:
+Open the process documentation to see the Mermaid diagram:
 
 ```bash
-code BPMN_tools/diagrams/carer_payment_review_process.md
+code busines-processes/PaymentAccuracyReviewProcess.md
 ```
 
-**What to look for**:
-- ✅ Visual representation of the process flow
-- ✅ Swim lanes for different actors
-- ✅ Decision points (diamonds)
-- ✅ Parallel execution (fork/join)
-- ✅ Start and end events
+The Mermaid diagram provides a visual representation of the process flow, showing:
+- Swim lanes for each actor
+- Sequential flow of activities
+- Decision points (gateways)
+- Parallel execution paths
+- Start and end events
 
-**View the diagram**:
-1. Copy the Mermaid code
-2. Open [Mermaid Live Editor](https://mermaid.live/)
-3. Paste the code to visualize the process
-
-**Expected visualization**:
-- 5 horizontal swim lanes (one per actor)
-- Sequential flow from left to right
-- Parallel gateway showing concurrent medical evidence + financial assessment
-- Decision gateways for eligibility and approval
-- Clear start and end points
+**Diagram Features**:
+- Green nodes: Start events
+- Pink nodes: End events
+- Yellow nodes: Decision gateways
+- Blue rectangles: Tasks
+- Subgraphs: Swim lanes for actors
 
 ### Step 3.4: Understand Config-to-BPMN Mapping
 
-Review how config elements map to BPMN:
+The JSON config maps directly to BPMN XML elements:
 
-| Config Element | BPMN Element | Example |
-|----------------|--------------|---------|
-| `startEvent` | Start Event (circle) | Application received |
-| `endEvent` | End Event (bold circle) | Case closed |
-| `userTask` | User Task (rounded rectangle) | Review application |
-| `serviceTask` | Service Task (rounded rectangle with gear) | Validate identity |
-| `exclusiveGateway` | Exclusive Gateway (diamond) | Eligibility check |
-| `parallelGateway` | Parallel Gateway (diamond with +) | Fork/join concurrent tasks |
-| `timerEvent` | Timer Event (circle with clock) | 21-day deadline |
-| `sequenceFlow` | Sequence Flow (arrow) | Connects elements |
-| `lane` | Swim Lane (horizontal band) | Groups tasks by actor |
-| `milestone` | Milestone (IBM extension) | Process phase marker |
+| Config Element | BPMN XML Element | Purpose |
+|---------------|------------------|---------|
+| `process` | `<bpmn2:process>` | Process definition |
+| `roles` | `<bpmn2:participant>` | Process participants |
+| `milestones` | `<ibm:milestone>` | IBM BAW milestones |
+| `elements[type=startEvent]` | `<bpmn2:startEvent>` | Process start |
+| `elements[type=userTask]` | `<bpmn2:userTask>` | Human tasks |
+| `elements[type=serviceTask]` | `<bpmn2:serviceTask>` | System tasks |
+| `elements[type=exclusiveGateway]` | `<bpmn2:exclusiveGateway>` | XOR decisions |
+| `elements[type=parallelGateway]` | `<bpmn2:parallelGateway>` | AND splits/joins |
+| `elements[type=endEvent]` | `<bpmn2:endEvent>` | Process end |
+| `flows` | `<bpmn2:sequenceFlow>` | Flow connections |
+| `lanes` | `<bpmn2:lane>` | Swim lanes |
+
+**Why Config-Driven?**:
+- Separates business logic (GenAI) from XML generation (Python)
+- Enables validation before BPMN generation
+- Provides human-readable process definition
+- Supports version control and diff comparison
 
 ---
 
@@ -383,497 +483,469 @@ Review how config elements map to BPMN:
 
 ### Step 4.1: Run BPMN Generation Script
 
-Use the Python script to generate BPMN XML from the config:
+The BPMN generation was automatically performed by Bob during parsing. Verify the generated files:
 
 ```bash
-# Navigate to BPMN_tools directory
+# List generated BPMN files
+ls -la business-processes/ServicesAustralia/
+
+# You should see:
+# - PaymentAccuracyReviewProcess.bpmn (IBM BAW version)
+# - PaymentAccuracyReviewProcess-preview.bpmn (Standard BPMN 2.0)
+```
+
+**Manual Generation** (if needed):
+
+```bash
+# Navigate to BPMN_tools
 cd BPMN_tools
 
-# Generate BPMN XML
+# Generate BPMN from config
 python3 generate_bpmn.py \
-  configs/carer_payment_review_process.json \
-  output/carer_payment_review_process.bpmn
+  ../business-processes/configs/ServicesAustralia/PaymentAccuracyReviewProcess.bpmn-config.json \
+  ../business-processes/ServicesAustralia/PaymentAccuracyReviewProcess.bpmn
 
 # Return to project root
 cd ..
 ```
 
-**Expected output**:
-```
-✓ Config loaded successfully
-✓ Validation passed (0 errors, 0 warnings)
-✓ Generating IBM BAW BPMN...
-✓ Generating Standard BPMN 2.0 preview...
-✓ BPMN files generated successfully
-
-Files created:
-- output/carer_payment_review_process.bpmn (IBM BAW version)
-- output/carer_payment_review_process-preview.bpmn (Standard BPMN 2.0)
-
-Summary:
-- Process: Carer Payment Eligibility Review Process
-- Elements: 25 (10 tasks, 3 gateways, 2 events, 10 flows)
-- Roles: 5
-- Lanes: 5
-- Milestones: 4
-```
+**What the Script Does**:
+1. Reads the JSON config file
+2. Validates the config structure
+3. Generates IBM BAW BPMN XML with extensions
+4. Generates standard BPMN 2.0 XML for preview
+5. Saves both files to the output directory
 
 ### Step 4.2: Review Generated BPMN Files
 
-Two BPMN files are generated:
-
 #### IBM BAW Version
+
+Open the IBM BAW BPMN file:
+
 ```bash
-code BPMN_tools/output/carer_payment_review_process.bpmn
+code business-processes/ServicesAustralia/PaymentAccuracyReviewProcess.bpmn
 ```
 
-**Features**:
-- ✅ Full BPMN 2.0 XML structure
-- ✅ IBM BPM extensions (milestones)
-- ✅ IBM-specific namespaces
-- ✅ Ready for direct import into IBM BAW
-- ✅ Includes all process elements with proper IDs
+**Key Features**:
+- Full BPMN 2.0 compliance
+- IBM BAW-specific extensions (`ibm:` namespace)
+- Milestone definitions for tracking
+- Process variables and data associations
+- Ready for direct import into BAW Process Designer
 
-**Key XML sections**:
+**IBM Extensions**:
 ```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
-             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
-             xmlns:ibm="http://www.ibm.com/xmlns/bpm/20100524/model"
-             ...>
-  <process id="proc-carer-payment-review" name="Carer Payment Eligibility Review Process">
-    <!-- Start Event -->
-    <startEvent id="elem-start-001" name="Application Received"/>
-    
-    <!-- User Tasks -->
-    <userTask id="elem-task-001" name="Validate Application">
-      <performer>role-service-officer</performer>
-    </userTask>
-    
-    <!-- Gateways -->
-    <exclusiveGateway id="elem-gateway-001" name="Eligibility Check"/>
-    
-    <!-- Sequence Flows -->
-    <sequenceFlow id="flow-001" sourceRef="elem-start-001" targetRef="elem-task-001"/>
-    
-    <!-- ... more elements -->
-  </process>
+<ibm:milestone id="ms-review-initiated" name="Review Initiated">
+  <ibm:description>PAR selection loaded and assigned</ibm:description>
+</ibm:milestone>
+```
+
+**Process Structure**:
+```xml
+<bpmn2:process id="proc-servicesaustralia-001" name="Payment Accuracy Review Process">
+  <bpmn2:startEvent id="elem-start-1" name="Start: PAR Selection Loaded">
+    <bpmn2:outgoing>flow-1</bpmn2:outgoing>
+  </bpmn2:startEvent>
   
-  <!-- Lanes -->
-  <laneSet>
-    <lane id="lane-service-officer" name="Service Officer">
-      <flowNodeRef>elem-task-001</flowNodeRef>
-    </lane>
-    <!-- ... more lanes -->
-  </laneSet>
-</definitions>
+  <bpmn2:userTask id="elem-task-1" name="Distribute Selection Lists">
+    <bpmn2:incoming>flow-1</bpmn2:incoming>
+    <bpmn2:outgoing>flow-2</bpmn2:outgoing>
+    <bpmn2:performer>role-par-team-leader</bpmn2:performer>
+  </bpmn2:userTask>
+  
+  <!-- Additional elements... -->
+</bpmn2:process>
 ```
 
 #### Standard BPMN 2.0 Version
+
+Open the preview BPMN file:
+
 ```bash
-code BPMN_tools/output/carer_payment_review_process-preview.bpmn
+code business-processes/ServicesAustralia/PaymentAccuracyReviewProcess-preview.bpmn
 ```
 
-**Features**:
-- ✅ Pure BPMN 2.0 standard (no IBM extensions)
-- ✅ Compatible with generic BPMN viewers (bpmn.io, Red Hat)
-- ✅ Perfect for documentation and sharing
-- ✅ Same process structure as IBM version
+**Key Features**:
+- Pure BPMN 2.0 standard (no IBM extensions)
+- Compatible with generic BPMN viewers (bpmn.io, Camunda Modeler)
+- Useful for documentation and sharing
+- Same process structure without BAW-specific features
+
+**Use Cases**:
+- Preview in online BPMN viewers
+- Share with stakeholders without BAW access
+- Documentation and training materials
+- Process analysis and optimisation
 
 ### Step 4.3: Validate BPMN Structure
 
-Check the BPMN files for correctness:
+Check that the BPMN is well-formed:
 
 ```bash
-# Check file sizes (should be substantial XML files)
-ls -lh BPMN_tools/output/carer_payment_review_process*.bpmn
+# Validate XML structure
+xmllint --noout business-processes/ServicesAustralia/PaymentAccuracyReviewProcess.bpmn
 
-# Verify XML structure
-head -20 BPMN_tools/output/carer_payment_review_process.bpmn
+# If valid, no output is shown
+# If invalid, errors will be displayed
 ```
 
-**Validation checklist**:
-- ✅ Valid XML structure (proper opening/closing tags)
-- ✅ BPMN namespace declarations
-- ✅ Process element with correct ID and name
-- ✅ All elements from config are present
-- ✅ Sequence flows connect elements correctly
-- ✅ Lanes contain appropriate elements
+**Validation Points**:
+- ✅ Valid XML syntax
+- ✅ BPMN 2.0 schema compliance
+- ✅ All element IDs are unique
+- ✅ All flow references are valid
+- ✅ Process has at least one start and end event
+- ✅ All tasks have assignees
+- ✅ Gateway conditions are properly defined
 
-### Step 4.4: View BPMN in Viewer
-
-Open the standard BPMN file in a viewer:
-
-**Option 1: bpmn.io Online Viewer**
-1. Go to [https://demo.bpmn.io/](https://demo.bpmn.io/)
-2. Click "Open File"
-3. Select `BPMN_tools/output/carer_payment_review_process-preview.bpmn`
-4. View the visual process diagram
-
-**Option 2: VS Code BPMN Extension** (if installed)
-```bash
-code BPMN_tools/output/carer_payment_review_process-preview.bpmn
-```
-
-**What to verify**:
-- ✅ Process flows from start to end
-- ✅ Swim lanes are properly organized
-- ✅ Parallel gateway shows fork and join
-- ✅ Decision gateways have multiple paths
-- ✅ All elements are connected
-- ✅ No orphaned nodes
-
-### Step 4.5: Understand Dual Generation
-
-**Why two versions?**
-
-| Aspect | IBM BAW Version | Standard BPMN 2.0 |
-|--------|-----------------|-------------------|
-| **Purpose** | Production deployment | Documentation & sharing |
-| **Extensions** | IBM milestones, properties | None (pure standard) |
-| **Compatibility** | IBM BAW only | Any BPMN 2.0 viewer |
-| **Use Case** | Import to Process Designer | Share with stakeholders |
-| **Namespaces** | IBM-specific included | Standard only |
-
-**Key benefit**: Same config generates both versions, ensuring consistency!
 
 ---
 
-## Part 5: Package and Deploy (15 minutes)
+## Part 5: Manual BPMN Import to BAW (20 minutes)
 
-### Step 5.1: Switch to BAW Package Manager Mode
 
-**Prompt to Bob**:
-```
-Switch to BAW Package Manager mode
-```
+### Step 5.1: Access BAW Process Designer
 
-Bob will activate the packaging and deployment mode.
+1. Open your web browser
+2. Navigate to your BAW Process Designer URL:
+   ```
+   https://your-baw-server:9443/ProcessDesigner
+   ```
+3. Log in with your credentials
 
-### Step 5.2: Package Business Objects and Process
+### Step 5.3: Import BPMN Process
 
-**Prompt to Bob**:
-```
-Package the following artifacts into a TWX toolkit:
+**Step-by-Step Import**:
 
-Business Objects:
-- CarerPaymentApplication
-- CareReceiver
-- MedicalEvidence
-- FinancialAssessment
-- DecisionOutcome
+1. **Navigate to Processes**:
+   - In Process Designer, click on the "Processes" tab
+   - This shows all existing processes in your Process App
 
-BPMN Process:
-- carer_payment_review_process.bpmn (from BPMN_tools/output/)
+2. **Import Process**:
+   - Click the "+" button or "Import" option
+   - Select "Import from BPMN"
+   - Click "Choose File" or drag-and-drop
+![](../images/import1.png)
 
-Toolkit Details:
-- Name: ServicesAustralia_CarerPayment
-- Version: 1.0
-- Description: Carer Payment application review process with supporting business objects
-- Namespace: com.servicesaustralia.carerpayment
+3. **Select BPMN File**:
+   - Browse to `business-processes/ServicesAustralia/PaymentAccuracyReviewProcess.bpmn`
+   - Select the .bpmn file
+   - Click "Open"
+![](../images/import%202.png)
 
-Please:
-1. Scan and register all business objects with their class IDs
-2. Include the BPMN process file
-3. Generate the TWX package
-4. Provide a summary of packaged artifacts
-```
+6. **Complete Import**:
+   - Click "Import"
+   - Wait for import to complete 
+   - Review any warnings or messages
 
-### Step 5.3: Review Package Contents
+### Step 5.4: Verify Imported Process
 
-Bob will generate a TWX file. Verify it:
+After import, verify the process in Process Designer:
 
-```bash
-# Check the output directory
-ls -lh output/
+You should see something similar to: 
+![](../images/import%203.png)
 
-# Expected file:
-# ServicesAustralia_CarerPayment_v1.0.twx
-```
+**Check Process Structure**:
+1. Open the imported process
+2. Verify swim lanes are present:
+   - PAR Team Leader
+   - Payment Accuracy Reviews Officer
+   - Social Worker
+   - Customer
+   - System
 
-**Package contents** (Bob will provide summary):
-- ✅ 5 business object definitions
-- ✅ 1 BPMN process definition
-- ✅ Metadata and manifest files
-- ✅ Class ID registrations
-- ✅ Namespace declarations
+3. Verify key activities:
+   - Distribute Selection Lists
+   - Conduct Interview
+   - Request Verification
+   - Suspend Payment
+   - Reassess Entitlement
+   - Finalise Review
 
-### Step 5.4: Deploy to BAW Server
+4. Verify decision gateways:
+   - Interview Type Decision
+   - Customer Attended?
+   - All Documents Received?
+   - Changes Identified?
+   - Debt Identified?
 
-**Prompt to Bob** (if you have BAW server access):
-```
-Deploy the ServicesAustralia_CarerPayment toolkit to the BAW server
+5. Verify milestones:
+   - Review Initiated
+   - Interview Complete
+   - Verification Complete
+   - Suspension Resolved
+   - Reassessment Complete
+   - Review Finalised
 
-Server details:
-- Host: [your-baw-server]
-- Port: [port]
-- Username: [username]
-- Password: [password]
+**Check Process Properties**:
+1. Click on the process canvas (not on any element)
+2. View process properties:
+   - **Name**: Payment Accuracy Review Process
+   - **ID**: proc-servicesaustralia-001
+   - **Version**: 1.0.0
+   - **Description**: Complete PAR lifecycle from selection to finalisation
 
-Please:
-1. Upload the TWX file
-2. Install the toolkit
-3. Verify installation status
-4. Report any errors or warnings
-```
+### Step 5.5: Configure Business Objects (Manual)
 
-**Alternative** (manual deployment):
-1. Open IBM BAW Process Center
-2. Navigate to "Process Apps" → "Toolkits"
-3. Click "Import"
-4. Select `output/ServicesAustralia_CarerPayment_v1.0.twx`
-5. Click "Import"
-6. Verify toolkit appears in the list
+Since business objects were not automatically packaged, you'll need to create them manually in BAW:
 
-### Step 5.5: Verify in Process Designer
+**Create Business Objects**:
 
-Open IBM BAW Process Designer and verify:
+1. **Navigate to Data**:
+   - In Process Designer, click on the "Data" tab
+   - Click "Business Objects"
 
-**Business Objects**:
-1. Navigate to "Data" → "Business Objects"
-2. Find "CarerPaymentApplication" and related objects
-3. Verify fields and relationships
+2. **Create PARReview Object**:
+   - Click "+" to create new business object
+   - Name: `PARReview`
+   - Add fields based on process requirements:
+     - `reviewId` (String)
+     - `customerId` (String)
+     - `status` (String)
+     - `assignedOfficer` (String)
+     - `interviewDate` (Date)
+     - `outcome` (String)
 
-**BPMN Process**:
-1. Navigate to "Processes"
-2. Find "Carer Payment Eligibility Review Process"
-3. Open in Process Designer
-4. Verify:
-   - ✅ All 10 process steps are present
-   - ✅ 5 swim lanes are correctly organized
-   - ✅ Parallel gateway for concurrent assessment
-   - ✅ Decision gateways for eligibility and approval
-   - ✅ Timer events for deadlines
-   - ✅ Milestones for process phases
+3. **Create Supporting Objects**:
+   - Repeat for: `Customer`, `Interview`, `VerificationRequest`, `Document`, `PaymentSuspension`, `ReviewOutcome`
+   - Reference the business object relationships documented in Part 2, Step 2.3
 
-**Test Process Instantiation**:
-1. Right-click on the process
-2. Select "Run Process"
-3. Verify process starts successfully
-4. Check that business objects are available for data binding
+4. **Link to Process**:
+   - Open the imported process
+   - For each activity, configure input/output variables
+   - Map to the business objects you created
 
-### Step 5.6: Review Deployment Summary
+**Business Object Configuration Example**:
 
-Bob will provide a deployment summary. Review it:
+For the "Conduct Interview" activity:
+- **Input Variables**:
+  - `parReview` (PARReview) - Main review object
+  - `customer` (Customer) - Customer details
+- **Output Variables**:
+  - `interview` (Interview) - Interview outcome
+  - `parReview` (PARReview) - Updated review object
 
-**Expected summary**:
-```
-✓ Toolkit Deployment Successful
+### Step 5.6: Test Process in Playback
 
-Toolkit: ServicesAustralia_CarerPayment v1.0
-Server: [your-baw-server]
-Status: Installed
+**Run Process Playback**:
 
-Artifacts Deployed:
-- Business Objects: 5
-  • CarerPaymentApplication (classId: xxx)
-  • CareReceiver (classId: xxx)
-  • MedicalEvidence (classId: xxx)
-  • FinancialAssessment (classId: xxx)
-  • DecisionOutcome (classId: xxx)
+1. **Start Playback**:
+   - Click the "Playback" button in Process Designer
+   - This simulates process execution without deploying
 
-- Processes: 1
-  • Carer Payment Eligibility Review Process
-    - Elements: 25
-    - Roles: 5
-    - Lanes: 5
-    - Milestones: 4
+2. **Execute Activities**:
+   - Start the process
+   - Complete each activity in sequence
+   - Make decisions at gateways
+   - Observe process flow
 
-Next Steps:
-1. Open process in Process Designer
-2. Configure service implementations
-3. Design coach views for user tasks
-4. Test process execution
-5. Deploy to runtime environment
-```
+3. **Verify Behaviour**:
+   - Check that swim lanes route correctly
+   - Verify gateway conditions work as expected
+   - Confirm milestones are reached
+   - Test parallel flows (verification phase)
+
+4. **Review Playback Results**:
+   - Check process completed successfully
+   - Review activity completion order
+   - Verify data flow between activities
+
+### Step 5.7: Deployment Considerations
+
+**Before Deploying to Production**:
+
+1. **Complete Business Object Configuration**:
+   - Ensure all business objects are created
+   - Configure all activity variables
+   - Test data flow thoroughly
+
+2. **Configure Services** (if needed):
+   - External system integrations
+   - Email notifications
+   - Document management
+
+3. **Set Up User Groups**:
+   - Map roles to BAW user groups:
+     - PAR Team Leader → `PAR_TeamLeaders`
+     - Payment Accuracy Reviews Officer → `PAR_Officers`
+     - Social Worker → `SocialWorkers`
+
+4. **Configure Process Settings**:
+   - Due dates and SLAs
+   - Escalation rules
+   - Notification preferences
+
+5. **Deploy to Process Server**:
+   - Create snapshot
+   - Deploy to test environment
+   - Perform user acceptance testing
+   - Deploy to production
 
 ---
 
-## Part 6: Review and Next Steps (5 minutes)
+## Part 6: Review and Next Steps (10 minutes)
 
-### Step 6.1: Summary of Artifacts Created
+### Step 6.1: Summary of Artefacts Created
 
-Review what you've accomplished:
+**Generated Files**:
 
-**Source Document**:
-- ✅ `business-blueprints/CarerPayment_CaseManagement.md` - Business blueprint document
+```
+business-processes/
+├── configs/ServicesAustralia/
+│   └── PaymentAccuracyReviewProcess.bpmn-config.json  # Process configuration
+├── ServicesAustralia/
+│   ├── PaymentAccuracyReviewProcess.bpmn              # IBM BAW BPMN
+│   ├── PaymentAccuracyReviewProcess-preview.bpmn     # Standard BPMN 2.0
+│   ├── PaymentAccuracyReviewProcess.bpmn.zip         # ZIP for import
+│   └── PaymentAccuracyReviewProcess.md               # Process documentation
+└── catalog/
+    └── ServicesAustralia.process-catalog.json        # Process catalogue
+```
 
-**Business Objects** (5 files):
-- ✅ `business-objects/generated/CarerPaymentApplication.json`
-- ✅ `business-objects/generated/CareReceiver.json`
-- ✅ `business-objects/generated/MedicalEvidence.json`
-- ✅ `business-objects/generated/FinancialAssessment.json`
-- ✅ `business-objects/generated/DecisionOutcome.json`
-
-**Process Artifacts**:
-- ✅ `BPMN_tools/configs/carer_payment_review_process.json` - BPMN configuration
-- ✅ `BPMN_tools/output/carer_payment_review_process.bpmn` - IBM BAW BPMN
-- ✅ `BPMN_tools/output/carer_payment_review_process-preview.bpmn` - Standard BPMN 2.0
-- ✅ `BPMN_tools/diagrams/carer_payment_review_process.md` - Mermaid diagram
-
-**Documentation**:
-- ✅ `business-objects/discovery/CarerPayment_discovery_report.md` - Discovery report
-- ✅ `business-objects/catalogs/services-australia-catalog.json` - Business object catalog
-
-**Deployment Package**:
-- ✅ `output/ServicesAustralia_CarerPayment_v1.0.twx` - TWX toolkit
+**Documentation Files**:
+- Process overview with Mermaid diagram
+- Business object relationships
+- Business rules and decision logic
+- Integration points
+- Exception handling scenarios
 
 ### Step 6.2: Key Learnings
 
-Reflect on what you've learned:
-
 **Document Parsing**:
-- ✅ How to use BAW Blueprint Parser mode to analyze business documents
-- ✅ How AI extracts business entities and relationships
-- ✅ How business objects are normalized to repository conventions
-- ✅ How discovery reports document assumptions and traceability
+- ✅ Bob can extract process definitions from business documents
+- ✅ Business objects are identified and their relationships mapped
+- ✅ Process phases and decision points are captured
+- ✅ Actor roles and responsibilities are extracted
 
-**Process Modeling**:
-- ✅ How to generate BPMN configuration from business requirements
-- ✅ How to structure configs with roles, elements, flows, lanes, milestones
-- ✅ How to model complex patterns (parallel flows, decision gateways)
-- ✅ How to pre-define element IDs for deterministic generation
+**BPMN Generation**:
+- ✅ Config-driven approach separates business logic from XML generation
+- ✅ Dual BPMN generation supports both BAW and generic viewers
+- ✅ Milestones provide process tracking in BAW
+- ✅ Swim lanes organise activities by role
 
-**Config-Driven Generation**:
-- ✅ How Python tools generate BPMN XML from JSON configs
-- ✅ How dual generation creates IBM BAW + Standard BPMN 2.0 versions
-- ✅ How validation ensures correct BPMN structure
-- ✅ How configs enable version control and automation
+**Manual Import Process**:
+- ✅ BPMN files must be zipped for BAW import
+- ✅ Business objects require manual configuration in BAW
+- ✅ Process structure imports cleanly from BPMN
+- ✅ Additional configuration needed for production deployment
 
-**Deployment**:
-- ✅ How to package business objects and processes into TWX toolkits
-- ✅ How to deploy toolkits to BAW servers
-- ✅ How to verify deployment in Process Designer
-
-### Step 6.3: Best Practices Learned
+### Step 6.3: Best Practices Learnt
 
 **Document Preparation**:
-- ✅ Provide detailed business process descriptions
-- ✅ Clearly identify actors and their responsibilities
-- ✅ Document business rules and decision criteria
-- ✅ Include exception handling scenarios
-- ✅ Specify timeframes and SLAs
+- Clear process descriptions improve parsing accuracy
+- Explicit actor roles help with swim lane generation
+- Decision criteria should be well-defined
+- Business rules should be documented separately
 
-**Business Object Design**:
-- ✅ Use descriptive names for entities and fields
-- ✅ Define relationships between objects
-- ✅ Identify enumerations for controlled vocabularies
-- ✅ Document field purposes and constraints
-- ✅ Organize objects by business context (catalogs)
+**BPMN Configuration**:
+- Use consistent ID naming conventions
+- Document all gateway conditions
+- Link activities to business objects
+- Include milestone definitions
 
-**Process Modeling**:
-- ✅ Use swim lanes to organize tasks by actor
-- ✅ Use milestones to mark process phases
-- ✅ Use parallel gateways for concurrent execution
-- ✅ Use exclusive gateways for decision points
-- ✅ Use timer events for deadline management
-- ✅ Provide descriptive names for all elements
-
-**Config Management**:
-- ✅ Use consistent ID naming conventions (e.g., `elem-task-001`)
-- ✅ Validate configs before generating BPMN
-- ✅ Version control config files (JSON is git-friendly)
-- ✅ Document config structure and patterns
-- ✅ Reuse config patterns across projects
+**BAW Import**:
+- Always use the IBM BAW version (not preview)
+- Create business objects before linking to activities
+- Test in playback before deployment
+- Configure user groups and permissions
 
 ### Step 6.4: Advanced Scenarios
 
-Now that you've completed the basic workflow, explore these advanced scenarios:
+**Extending the Process**:
 
-**Scenario 1: Modify the Process**
-- Add a new step (e.g., "Quality Assurance Review")
-- Add a new actor (e.g., "Quality Assurance Team")
-- Modify decision logic (e.g., change eligibility thresholds)
-- Add error handling paths
+1. **Add Subprocess**:
+   - Extract complex activities into reusable subprocesses
+   - Example: "Medical Assessment" subprocess
 
-**Scenario 2: Create a Subprocess**
-- Extract "Social Work Assessment" as a reusable subprocess
-- Create a separate BPMN config for the subprocess
-- Link the subprocess to the main process
+2. **Add Integration**:
+   - Connect to external systems
+   - Example: Payment system integration for suspension/restoration
 
-**Scenario 3: Add Integration Points**
-- Model external system calls (e.g., Medicare API)
-- Add message events for asynchronous communication
-- Model error handling for integration failures
+3. **Add Business Rules**:
+   - Implement decision tables
+   - Example: Eligibility determination rules
 
-**Scenario 4: Enhance Business Objects**
-- Add validation rules to business objects
-- Create calculated fields
-- Add business object methods
-- Model complex relationships (many-to-many)
+4. **Add Notifications**:
+   - Email notifications at key milestones
+   - SMS alerts for customer actions
 
-**Scenario 5: Create Your Own Process**
-- Choose a business process from your organization
-- Create a business blueprint document
-- Use Bob to parse and generate artifacts
-- Deploy to your BAW environment
+**Process Optimisation**:
+
+1. **Parallel Execution**:
+   - Identify additional activities that can run concurrently
+   - Reduce overall process duration
+
+2. **Automation**:
+   - Convert manual tasks to service tasks where possible
+   - Example: Automated document verification
+
+3. **Exception Handling**:
+   - Add error boundary events
+   - Implement compensation logic
 
 ### Step 6.5: Troubleshooting Tips
 
-**Issue: Config validation fails**
-- **Solution**: Check that all referenced IDs exist (roles, milestones, elements)
-- **Solution**: Verify all elements are connected (no orphaned nodes)
-- **Solution**: Ensure gateways have multiple outgoing flows
+**Common Issues**:
 
-**Issue: BPMN generation produces errors**
-- **Solution**: Validate JSON syntax (use a JSON validator)
-- **Solution**: Check that config follows schema in `CONFIG_SCHEMA_DESIGN.md`
-- **Solution**: Verify Python version is 3.8+
+1. **BPMN Import Fails**:
+   - Verify ZIP file contains only the `.bpmn` file
+   - Check BPMN XML is well-formed
+   - Ensure process ID is unique in Process App
 
-**Issue: TWX package fails to import**
-- **Solution**: Check that business object class IDs are unique
-- **Solution**: Verify BPMN file is valid XML
-- **Solution**: Ensure namespace is consistent across artifacts
+2. **Activities Not Showing in Swim Lanes**:
+   - Check lane `flowNodeRefs` in config
+   - Verify element IDs match between lanes and elements
 
-**Issue: Process doesn't appear in Process Designer**
-- **Solution**: Refresh the Process Designer view
-- **Solution**: Check toolkit installation status
-- **Solution**: Verify process is in the correct toolkit
+3. **Gateway Conditions Not Working**:
+   - Verify condition expressions are valid
+   - Check variable names match business objects
+   - Test in playback mode
+
+4. **Milestones Not Appearing**:
+   - Ensure using IBM BAW version (not preview)
+   - Check milestone IDs are unique
+   - Verify milestone placement in process flow
+
+**Getting Help**:
+- Review [`BPMN_tools/USER_GUIDE.md`](../../BPMN_tools/USER_GUIDE.md)
+- Check [`BPMN_tools/CONFIG_SCHEMA_DESIGN.md`](../../BPMN_tools/CONFIG_SCHEMA_DESIGN.md)
+- Consult BAW documentation for import issues
 
 ### Step 6.6: Additional Resources
 
 **Documentation**:
 - [BAW Blueprint Parser Mode Guide](../../docs/BAW_BLUEPRINT_PARSER_MODE.md)
-- [BPMN Tools README](../../BPMN_tools/README.md)
-- [BPMN Config Schema Design](../../BPMN_tools/CONFIG_SCHEMA_DESIGN.md)
 - [BPMN Tools User Guide](../../BPMN_tools/USER_GUIDE.md)
-- [LLM Usage Guide](../../BPMN_tools/LLM_USAGE_GUIDE.md)
+- [Config Schema Design](../../BPMN_tools/CONFIG_SCHEMA_DESIGN.md)
+- [Bob Modes Guide](../BOB_BAW_MODES_GUIDE.md)
 
-**IBM Documentation**:
-- [IBM BAW Documentation](https://www.ibm.com/docs/en/baw)
-- [BAW Process Designer Guide](https://www.ibm.com/docs/en/baw/latest?topic=designer-process)
+**Example Processes**:
+- Payment Accuracy Review Process (this lab)
+- Simple Claim Submission (in BPMN_tools/examples/)
+
+**External Resources**:
 - [BPMN 2.0 Specification](https://www.omg.org/spec/BPMN/2.0/)
-- [BAW Business Objects Guide](https://www.ibm.com/docs/en/baw/latest?topic=objects-business)
-
-**Tools**:
-- [bpmn.io](https://bpmn.io/) - BPMN viewer and modeler
-- [Mermaid Live Editor](https://mermaid.live/) - Mermaid diagram viewer
-- [JSON Schema Validator](https://www.jsonschemavalidator.net/) - Validate JSON configs
-
-**Example Configs**:
-- See `BPMN_tools/CONFIG_SCHEMA_DESIGN.md` for more config examples
-- Linear flow, approval flow, parallel flow, swimlane flow patterns
+- [IBM BAW Documentation](https://www.ibm.com/docs/en/baw)
+- [Services Australia](https://www.servicesaustralia.gov.au/)
 
 ### Step 6.7: Next Steps
 
 **Immediate Next Steps**:
-1. ✅ Experiment with modifying the generated config
-2. ✅ Regenerate BPMN and observe changes
-3. ✅ Create coach views for user tasks
-4. ✅ Configure service implementations
-5. ✅ Test process execution in BAW
+1. Complete business object configuration in BAW
+2. Test process thoroughly in playback mode
+3. Configure user groups and permissions
+4. Set up integration points
 
-**Short-Term Goals**:
-1. ✅ Create additional processes from your organization's documents
-2. ✅ Build a library of reusable config patterns
-3. ✅ Integrate BPMN generation into your CI/CD pipeline
-4. ✅ Train team members on the workflow
+**Future Enhancements**:
+1. Add reporting and analytics
+2. Implement process monitoring dashboards
+3. Create process variants for different scenarios
+4. Develop training materials for process users
 
-**Long-Term Goals**:
-1. ✅ Establish config-driven process modeling as standard practice
-2. ✅ Create organization-specific config templates
-3. ✅ Automate process generation from requirements documents
-4. ✅ Build a process repository with version control
+**Related Labs**:
+- **Coach Composer Lab**: Create user interfaces for process activities
+- **Widget Development Lab**: Build custom UI components
+- **Process Monitoring Lab**: Set up process analytics
 
 ---
 
@@ -881,39 +953,36 @@ Now that you've completed the basic workflow, explore these advanced scenarios:
 
 You've successfully completed the Business Document to BPMN Process lab!
 
-You've learned how to:
-- ✅ Parse business documents with AI assistance
-- ✅ Generate business objects from business requirements
-- ✅ Create BPMN configurations with proper structure
-- ✅ Generate BPMN XML using config-driven approach
-- ✅ Package and deploy complete solutions to BAW
-- ✅ Understand the complete document-to-deployment workflow
+**What You Accomplished**:
+- ✅ Parsed a real-world government process document
+- ✅ Generated BPMN configuration from business requirements
+- ✅ Created IBM BAW and standard BPMN 2.0 files
+- ✅ Understood business object relationships and data flow
+- ✅ Manually imported BPMN into BAW Process Designer
+- ✅ Learnt the complete workflow from document to deployment
 
-**You're now ready to**:
-- Transform your organization's business documents into BAW processes
-- Use config-driven BPMN generation for faster development
-- Apply best practices for business object and process modeling
-- Leverage AI assistance for business analysis and modeling
+**Skills Acquired**:
+- Document analysis and process extraction
+- BPMN configuration and generation
+- Business object modelling
+- BAW Process Designer import procedures
+- Process testing and validation
 
----
+**Key Takeaways**:
+1. **Config-Driven Approach**: Separating business logic (JSON config) from technical implementation (BPMN XML) enables better collaboration and validation
+2. **Dual Generation**: Creating both IBM BAW and standard BPMN versions supports different use cases
+3. **Business Object Relationships**: Understanding data flow through the process is crucial for successful implementation
+4. **Manual Configuration**: While BPMN structure imports automatically, business objects and detailed configuration require manual setup in BAW
 
-**Lab Completion Time**: _____ minutes  
-**Artifacts Created**: 13 files  
-**Processes Deployed**: 1  
-**Business Objects Deployed**: 5
+**Next Challenge**:
+Try parsing a different business document and generating your own BPMN process. Consider processes from your own organisation or domain!
 
----
-
-**Feedback**: Please share your experience with this lab to help us improve it!
-
-**Version**: 1.0  
-**Last Updated**: May 2026  
-**IBM BAW Compatibility**: v18.0+  
-**Python Version**: 3.8+  
-**Bob Version**: Latest with BAW Blueprint Parser mode
+**Feedback**:
+We'd love to hear about your experience with this lab. Share your feedback, questions, or suggestions for improvement.
 
 ---
 
-**Lab Author**: IBM Client Engineering  
-**Domain Expert**: Services Australia (Case Management)  
-**Technical Review**: BAW Development Team
+**Lab Version**: 2.0  
+**Last Updated**: 2026-05-26  
+**Source Document**: [Services Australia - Payment Accuracy Review](https://www.servicesaustralia.gov.au/sites/default/files/2025-12/lex-82942-documents.pdf)  
+**Process Reference**: [`PaymentAccuracyReviewProcess.md`](../../busines-processes/PaymentAccuracyReviewProcess.md)
